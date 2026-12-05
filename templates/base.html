@@ -1,4 +1,5 @@
 {% load static %}
+{% load sidebar_tags %}
 <!DOCTYPE html>
 <html>
 <head>
@@ -14,23 +15,59 @@
         <a class="site-logo" href="{% url 'index' %}">
             <h1>Ask Me</h1>
         </a>
-        <div class="header-search">
-                <input type="search" placeholder="Введите вопрос">
-                <button>Поиск</button>
-        </div>
+        <form class="header-search"
+            id="search-form"
+            data-search-url="{% url 'search_suggestions' %}">
+
+            <input type="search"
+                id="search-input"
+                placeholder="Введите вопрос"
+                autocomplete="off"
+                maxlength="100">
+
+            <button type="submit">Поиск</button>
+
+            <div id="search-results"
+                class="search-results list-group d-none">
+            </div>
+
+        </form>
         <div class="header-ask">
-            <a href="{% url 'ask' %}">
-                <button>Задать вопрос</button>
-            </a>
+            {% if request.user.is_authenticated %}
+                <a href="{% url 'ask' %}">
+                    <button type="button">Задать вопрос</button>
+                </a>
+            {% else %}
+                <span title="Войдите в аккаунт, чтобы задать вопрос">
+                    <button type="button" disabled>
+                        Задать вопрос
+                    </button>
+                </span>
+            {% endif %}
         </div>
-    {% if show_authorized_header %}
+    {% if request.user.is_authenticated %}
         <div class="user-authorized">
-            <img class="header-user-avatar" src="{% static 'img/avatar.png' %}" alt="Аватар">
+            
+            {% if request.user.profile.avatar %}
+                <img class="header-user-avatar"
+                    src="{{ request.user.profile.avatar.url }}"
+                    alt="Аватар">
+            {% else %}
+                <img class="header-user-avatar"
+                    src="{% static 'img/avatar.png' %}"
+                    alt="Аватар">
+            {% endif %}
+
             <div class="header-user-actions">
-                <span>User_name</span>
+                <span>{{ request.user.username }}</span>
                 <div>
                     <a href="{% url 'profile' %}">Settings</a>
-                    <span>log out</span>
+
+                    <form method="post" action="{% url 'logout' %}" class="logout-form">
+                        {% csrf_token %}
+                        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                        <button type="submit" class="logout-button">log out</button>
+                    </form>
                 </div>
             </div>
         </div>
@@ -49,30 +86,14 @@
         {% endblock %}
     </main>
     <aside>
-        <div class="popular-tags">
-            <h2>Popular tags</h2>
-            <a href="{% url 'tag' 'perl' %}">perl</a>
-            <a href="{% url 'tag' 'python' %}">python</a>
-            <a href="{% url 'tag' 'technopark' %}">TechnoPark</a>
-            <a href="{% url 'tag' 'mysql' %}">MySQL</a>
-            <a href="{% url 'tag' 'django' %}">django</a>
-            <a href="{% url 'tag' 'mail-ru' %}">Mail.Ru</a>
-            <a href="{% url 'tag' 'voloshin' %}">Voloshin</a>
-            <a href="{% url 'tag' 'firefox' %}">Firefox</a>
-        </div>
-        <div class="best-members">
-            <h2>Best Members</h2>
-            <a href="/">Mr.Freeman</a>
-            <a href="/">Dr.House</a>
-            <a href="/">Bender</a>
-            <a href="/">Queen Victoria</a>
-            <a href="/">V.Pupkin</a>
-        </div>
+        {% show_sidebar %}
     </aside>
     </div>
     <footer>
         <p>Ask Me © 2026</p>
     </footer>
+    <script src="{% static 'js/votes.js' %}"></script>
+    <script src="{% static 'js/search.js' %}"></script>
 </body>
 </html>
 
