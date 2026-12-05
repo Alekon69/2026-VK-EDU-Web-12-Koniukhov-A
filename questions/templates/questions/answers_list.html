@@ -1,0 +1,16 @@
+<div id="answers-list"
+     data-count="{{ question.answers_count }}">
+
+    <div class="question-cards">
+        {% for answer in answers %}
+            {% include 'questions/answer_card.html' %}
+        {% empty %}
+            <p>Пока нет ответов.</p>
+        {% endfor %}
+    </div>
+
+    {% if page_obj.paginator.num_pages > 1 %}
+        {% include 'questions/pagination.html' %}
+    {% endif %}
+
+</div>

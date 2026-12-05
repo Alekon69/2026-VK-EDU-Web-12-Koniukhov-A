@@ -1,0 +1,21 @@
+<div class="popular-tags">
+    <h2>Popular tags</h2>
+
+    {% for tag in popular_tags %}
+        <a href="{% url 'tag' tag.slug %}">
+            {{ tag.name }}
+        </a>
+    {% empty %}
+        <span>Нет популярных тегов</span>
+    {% endfor %}
+</div>
+
+<div class="best-members">
+    <h2>Best Members</h2>
+
+    {% for member in best_members %}
+        <span>{{ member.username }}</span>
+    {% empty %}
+        <span>Нет популярных пользователей</span>
+    {% endfor %}
+</div>

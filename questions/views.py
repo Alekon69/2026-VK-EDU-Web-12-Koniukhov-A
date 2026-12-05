@@ -4,8 +4,14 @@ from .models import Question, Answer, Tag, QuestionLike, AnswerLike
 from .forms import QuestionForm, AnswerForm, VoteForm, CorrectAnswerForm
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_POST, require_GET
 from django.urls import reverse
+import time
+import jwt
+from django.conf import settings
+from django.views.decorators.cache import never_cache
+from django.db import transaction
+from .tasks import publish_new_answer, send_answer_email
 
 
 def paginate(objects_list, request, per_page = 10):
@@ -94,17 +100,20 @@ def question(request, question_id):
                 author=request.user
             )
 
-            answers_count = Answer.objects.filter(
-                question=current_question
-            ).count()
+            transaction.on_commit(
+                lambda: publish_new_answer.delay(
+                    current_question.id,
+                    answer.id
+                )
+            )
 
-            page_number = (answers_count - 1) // 10 + 1
+            transaction.on_commit(
+                lambda: send_answer_email.delay(answer.id)
+            )
 
             url = reverse("question", args=[question_id])
 
-            return redirect(
-                f"{url}?page={page_number}#answer-{answer.id}"
-            )
+            return redirect(f"{url}#answer-{answer.id}")
 
     else:
         answer_form = AnswerForm()
@@ -144,14 +153,19 @@ def question(request, question_id):
     for answer in page.object_list:
         answer.user_vote = answer_votes.get(answer.id, 0)
 
+    context = {
+    "question": current_question,
+    "answers": page.object_list,
+    "page_obj": page,
+    "answer_form": answer_form,
+    "user_vote": user_vote,
+    "centrifugo_ws_url": settings.CENTRIFUGO_WS_URL,
+}
 
-    return render(request, "questions/question.html", {
-        "question": current_question,
-        "answers": page.object_list,
-        "page_obj": page,
-        "answer_form": answer_form,
-        "user_vote": user_vote
-    })
+    if request.method == "GET" and request.GET.get("fragment") == "answers":
+        return render(request, "questions/answers_list.html", context)
+
+    return render(request, "questions/question.html", context)
 
 
 
@@ -268,3 +282,39 @@ def toggle_correct_answer(request, answer_id):
         "answer_id": answer.id,
         "is_correct": answer.is_correct
     })
+
+@never_cache
+@require_GET
+def centrifugo_token(request):
+    user_id = str(request.user.id) if request.user.is_authenticated else ""
+
+    token = jwt.encode(
+        {
+            "sub": user_id,
+            "exp": int(time.time()) + 3600,
+        },
+        settings.CENTRIFUGO_TOKEN_SECRET,
+        algorithm="HS256"
+    )
+
+    return JsonResponse({"token": token})
+
+
+@require_GET
+def search_suggestions(request):
+    query = request.GET.get("q", "").strip()
+
+    if len(query) < 2 or len(query) > 100:
+        return JsonResponse({"results": []})
+
+    questions = Question.objects.search(query)[:10]
+
+    results = [
+        {
+            "title": question.title,
+            "url": reverse("question", args=[question.id])
+        }
+        for question in questions
+    ]
+
+    return JsonResponse({"results": results})

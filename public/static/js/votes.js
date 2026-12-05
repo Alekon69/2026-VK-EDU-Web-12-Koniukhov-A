@@ -19,97 +19,101 @@ async function readAjaxResponse(response) {
     return data;
 }
 
-const voteBlocks = document.querySelectorAll("[data-vote-url]");
+function initializeVoteControls(root) {
+    const voteBlocks = root.querySelectorAll("[data-vote-url]");
 
-voteBlocks.forEach(function (block) {
-    const likeArrow = block.querySelector(".like-arrow");
-    const dislikeArrow = block.querySelector(".dislike-arrow");
-    const ratingBlock = block.querySelector(".rating");
+    voteBlocks.forEach(function (block) {
+        const likeArrow = block.querySelector(".like-arrow");
+        const dislikeArrow = block.querySelector(".dislike-arrow");
+        const ratingBlock = block.querySelector(".rating");
 
-    async function sendVote(value) {
-        try {
-            const response = await fetch(block.dataset.voteUrl, {
-                method: "POST",
-                headers: {
-                    "X-CSRFToken": block.dataset.csrfToken
-                },
-                body: new URLSearchParams({
-                    value: String(value)
-                })
-            });
+        async function sendVote(value) {
+            try {
+                const response = await fetch(block.dataset.voteUrl, {
+                    method: "POST",
+                    headers: {
+                        "X-CSRFToken": block.dataset.csrfToken
+                    },
+                    body: new URLSearchParams({
+                        value: String(value)
+                    })
+                });
 
-            const data = await readAjaxResponse(response);
+                const data = await readAjaxResponse(response);
 
-            ratingBlock.querySelector(".rating-value").textContent = data.rating;
+                ratingBlock.querySelector(".rating-value").textContent = data.rating;
 
-            ratingBlock.classList.toggle(
-                "rating-liked", data.user_vote === 1
-            );
+                ratingBlock.classList.toggle(
+                    "rating-liked", data.user_vote === 1
+                );
 
-            ratingBlock.classList.toggle(
-                "rating-disliked", data.user_vote === -1
-            );
-            } 
-        catch (error) {
-            alert(error.message);
-            console.error("Ошибка запроса:", error);
+                ratingBlock.classList.toggle(
+                    "rating-disliked", data.user_vote === -1
+                );
+                } 
+            catch (error) {
+                alert(error.message);
+                console.error("Ошибка запроса:", error);
+            }
         }
-    }
 
-    likeArrow.addEventListener("click", function () {
-        sendVote(1);
-    });
-
-    dislikeArrow.addEventListener("click", function () {
-        sendVote(-1);
-    });
-});
-
-
-const correctCheckboxes = document.querySelectorAll(
-    "[data-correct-url]:not(:disabled)"
-);
-
-
-correctCheckboxes.forEach(function (checkbox) {
-    checkbox.addEventListener("change", async function () {
-        const previousChecked = !checkbox.checked;
-
-        correctCheckboxes.forEach(function (item) {
-            item.disabled = true;
+        likeArrow.addEventListener("click", function () {
+            sendVote(1);
         });
 
-        try {
-            const response = await fetch(checkbox.dataset.correctUrl, {
-                method: "POST",
-                headers: {
-                    "X-CSRFToken": checkbox.dataset.csrfToken
-                },
-                body: new URLSearchParams({
-                    question_id: checkbox.dataset.questionId
-                })
-            });
-
-            const data = await readAjaxResponse(response);
-
-            if (data.is_correct) {
-                correctCheckboxes.forEach(function (item) {
-                    item.checked = item === checkbox;
-                });
-            } else {
-                checkbox.checked = false;
-            }
-
-        } 
-        catch (error) {
-            checkbox.checked = previousChecked;
-            alert(error.message);
-            console.error("Ошибка запроса:", error);
-        } 
-        finally {
-            correctCheckboxes.forEach(function (item) {
-                item.disabled = false;
-            });
-        }
+        dislikeArrow.addEventListener("click", function () {
+            sendVote(-1);
+        });
     });
-});
+
+
+    const correctCheckboxes = root.querySelectorAll(
+        "[data-correct-url]:not(:disabled)"
+    );
+
+
+    correctCheckboxes.forEach(function (checkbox) {
+        checkbox.addEventListener("change", async function () {
+            const previousChecked = !checkbox.checked;
+
+            correctCheckboxes.forEach(function (item) {
+                item.disabled = true;
+            });
+
+            try {
+                const response = await fetch(checkbox.dataset.correctUrl, {
+                    method: "POST",
+                    headers: {
+                        "X-CSRFToken": checkbox.dataset.csrfToken
+                    },
+                    body: new URLSearchParams({
+                        question_id: checkbox.dataset.questionId
+                    })
+                });
+
+                const data = await readAjaxResponse(response);
+
+                if (data.is_correct) {
+                    correctCheckboxes.forEach(function (item) {
+                        item.checked = item === checkbox;
+                    });
+                } else {
+                    checkbox.checked = false;
+                }
+
+            } 
+            catch (error) {
+                checkbox.checked = previousChecked;
+                alert(error.message);
+                console.error("Ошибка запроса:", error);
+            } 
+            finally {
+                correctCheckboxes.forEach(function (item) {
+                    item.disabled = false;
+                });
+            }
+        });
+    });
+}
+
+initializeVoteControls(document);

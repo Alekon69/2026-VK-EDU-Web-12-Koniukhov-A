@@ -1,6 +1,11 @@
 from django.db import models
 from django.conf import settings
 from django.db.models import Count, Q, Sum
+from django.utils import timezone
+from dateutil.relativedelta import relativedelta
+import re
+from django.contrib.postgres.indexes import GinIndex
+from django.contrib.postgres.search import SearchVector, SearchQuery, SearchRank, Lexeme
 
 
 
@@ -45,6 +50,28 @@ class QuestionManager(models.Manager):
     def by_tag(self, tag_slug):
         return self.newest().filter(tags__slug=tag_slug)
 
+    def search(self, text):
+        words = re.findall(r"\w+", text)
+
+        if not words:
+            return self.none()
+
+        lexeme = Lexeme(words[0], prefix=True)
+
+        for word in words[1:]:
+            lexeme = lexeme & Lexeme(word, prefix=True)
+
+        vector = SearchVector("title", "text", config="simple")
+        query = SearchQuery(lexeme, config="simple")
+
+        return (
+            self.get_queryset()
+            .annotate(search_vector=vector)
+            .filter(search_vector=query)
+            .annotate(rank=SearchRank(vector, query))
+            .order_by("-rank", "-id")
+        )
+
 
 
 class Question(models.Model):
@@ -85,6 +112,13 @@ class Question(models.Model):
         verbose_name = "Вопрос"
         verbose_name_plural = "Вопросы"
 
+        indexes = [
+            GinIndex(
+                SearchVector("title", "text", config="simple"),
+                name="question_search_idx"
+            )
+        ]
+
 
 class AnswerManager(models.Manager):
 
@@ -95,7 +129,7 @@ class AnswerManager(models.Manager):
             .select_related("author")
             .annotate(
                 rating=Sum("likes__value", default=0))
-            .order_by("created_at", "id")
+            .order_by("-created_at", "-id")
         )
 
 
@@ -138,9 +172,21 @@ class Answer(models.Model):
         verbose_name = "Ответ"
         verbose_name_plural = "Ответы"
 
+class TagManager(models.Manager):
+
+    def popular(self):
+        since = timezone.now() - relativedelta(months=3)
+
+        return (
+            self.get_queryset()
+            .filter(questions__created_at__gte=since)
+            .annotate(questions_count=Count("questions"))
+            .order_by("-questions_count", "name")[:10]
+        )
 
 
 class Tag(models.Model):
+    objects = TagManager()
     name = models.CharField(
         max_length=20,
         unique=True,
