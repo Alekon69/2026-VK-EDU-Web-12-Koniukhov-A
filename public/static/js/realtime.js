@@ -26,11 +26,15 @@ subscription.on("subscribed", function () {
     console.log("Subscribed to question channel");
 });
 
+let answersVersion = 0;
+
 subscription.on("publication", async function (ctx) {
     if (page.dataset.pageNumber !== "1") {
         alert("Появился новый ответ!");
         return;
     }
+
+    const version = ++answersVersion;
 
     try {
         const response = await fetch(
@@ -43,6 +47,10 @@ subscription.on("publication", async function (ctx) {
         }
 
         const html = await response.text();
+
+        if (version !== answersVersion) {
+            return;
+        }
 
         const parser = new DOMParser();
         const newDocument = parser.parseFromString(html, "text/html");

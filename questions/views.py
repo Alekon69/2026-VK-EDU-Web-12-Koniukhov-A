@@ -154,13 +154,13 @@ def question(request, question_id):
         answer.user_vote = answer_votes.get(answer.id, 0)
 
     context = {
-    "question": current_question,
-    "answers": page.object_list,
-    "page_obj": page,
-    "answer_form": answer_form,
-    "user_vote": user_vote,
-    "centrifugo_ws_url": settings.CENTRIFUGO_WS_URL,
-}
+        "question": current_question,
+        "answers": page.object_list,
+        "page_obj": page,
+        "answer_form": answer_form,
+        "user_vote": user_vote,
+        "centrifugo_ws_url": settings.CENTRIFUGO_WS_URL,
+    }
 
     if request.method == "GET" and request.GET.get("fragment") == "answers":
         return render(request, "questions/answers_list.html", context)
