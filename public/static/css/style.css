@@ -86,6 +86,22 @@ main {
     flex-direction: column;
 }
 
+.popular-tags a {
+    width: fit-content;
+}
+
+.header-search {
+    position: relative;
+}
+
+.search-results {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    z-index: 1000;
+}
+
 /* 
         FOR PAGE INDEX.HTML
 */

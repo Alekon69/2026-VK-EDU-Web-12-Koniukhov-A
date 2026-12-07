@@ -43,6 +43,7 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    'django.contrib.postgres',
     'questions',
     'core',
 ]
@@ -91,6 +92,46 @@ DATABASES = {
     }
 }
 
+REDIS_HOST = os.environ["REDIS_HOST"]
+REDIS_PORT = os.environ["REDIS_PORT"]
+REDIS_CACHE_DB = os.environ["REDIS_CACHE_DB"]
+REDIS_BROKER_DB = os.environ["REDIS_BROKER_DB"]
+REDIS_BEAT_DB = os.environ["REDIS_BEAT_DB"]
+
+CACHES = {
+    "default": {
+        "BACKEND": "django_redis.cache.RedisCache",
+        "LOCATION": f"redis://{REDIS_HOST}:{REDIS_PORT}/{REDIS_CACHE_DB}",
+        "OPTIONS": {
+            "CLIENT_CLASS": "django_redis.client.DefaultClient"
+        },
+        "TIMEOUT": 60 * 10,
+    }
+}
+
+CELERY_BROKER_URL = f"redis://{REDIS_HOST}:{REDIS_PORT}/{REDIS_BROKER_DB}"
+
+CELERY_RESULT_BACKEND = f"redis://{REDIS_HOST}:{REDIS_PORT}/{REDIS_BEAT_DB}"
+
+CELERY_BEAT_SCHEDULER = "redbeat.RedBeatScheduler"
+
+CELERY_REDBEAT_REDIS_URL = f"redis://{REDIS_HOST}:{REDIS_PORT}/{REDIS_BEAT_DB}"
+
+CELERY_BEAT_SCHEDULE = {
+    "update-popular-tags": {
+        "task": "questions.tasks.update_popular_tags",
+        "schedule": 60 * 5,
+    },
+    "update-best-members": {
+        "task": "questions.tasks.update_best_members",
+        "schedule": 60 * 5,
+    },
+}
+
+CENTRIFUGO_TOKEN_SECRET = os.environ["CENTRIFUGO_CLIENT_TOKEN_HMAC_SECRET_KEY"]
+CENTRIFUGO_API_KEY = os.environ["CENTRIFUGO_HTTP_API_KEY"]
+CENTRIFUGO_API_URL = os.environ["REALTIME_API_URL"]
+CENTRIFUGO_WS_URL = os.environ["REALTIME_WS_URL"]
 
 # Password validation
 # https://docs.djangoproject.com/en/6.1/ref/settings/#auth-password-validators
@@ -138,10 +179,18 @@ STATICFILES_DIRS = [
 # https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
 
 MAILERS = {
-    'default': {
-        'BACKEND': 'django.core.mail.backends.console.EmailBackend',
-    },
+    "default": {
+        "BACKEND": "django.core.mail.backends.smtp.EmailBackend",
+        "OPTIONS": {
+            "host": os.environ["EMAIL_HOST"],
+            "port": int(os.environ["EMAIL_PORT"]),
+            "use_tls": False,
+            "timeout": 5,
+        },
+    }
 }
+
+DEFAULT_FROM_EMAIL = os.environ["DEFAULT_FROM_EMAIL"]
 
 
 if DEBUG:

@@ -2,7 +2,11 @@
 {% load static %}
 
 {% block content %}
-        <div class="answers">
+        <div class="answers"
+        data-ws-url="{{ centrifugo_ws_url }}"
+        data-token-url="{% url 'centrifugo_token' %}"
+        data-question-id="{{ question.id }}"
+        data-page-number="{{ page_obj.number }}">
             <div class="main-question"
                     data-vote-url="{% url 'vote_question' question.id %}"
                     data-csrf-token="{{ csrf_token }}">
@@ -40,7 +44,9 @@
                     <h2>{{ question.title }}</h2>
                     <span>{{ question.text }}</span>
                     <div class="main-question-meta">
-                        <span>Answers: {{ question.answers_count }}</span>
+                        <span id="answers-count">
+                            Answers: {{ question.answers_count }}
+                        </span>
                         <span>{{ question.created_at|timesince }} назад</span>
                     </div>
                     <p class="question-tags">
@@ -51,16 +57,7 @@
                     </p>
                 </div>
             </div>
-            <div class="question-cards">
-                {% for answer in answers %}
-                    {% include 'questions/answer_card.html' %}
-                {% empty %}
-                    <p>Пока нет ответов.</p>
-                {% endfor %}
-            </div>
-            {% if page_obj.paginator.num_pages > 1 %}
-                {% include 'questions/pagination.html' %}
-            {% endif %}
+            {% include 'questions/answers_list.html' %}
             
             {% if request.user.is_authenticated %}
                 <form method="post" action="{% url 'question' question.id %}">
@@ -86,6 +83,9 @@
                     </a>.
                 </p>
             {% endif %}
-
         </div>
+
+<script src="{% static 'js/centrifuge.js' %}"></script>
+<script src="{% static 'js/realtime.js' %}"></script>
+
 {% endblock %}

@@ -39,6 +39,8 @@ urlpatterns = [
     path('logout/', core_views.UserLogoutView.as_view(), name='logout'),
     path('signup/', core_views.SignupView.as_view(), name='signup'),
     path('profile/', core_views.ProfileView.as_view(), name='profile'),
+    path('centrifugo/token/', views.centrifugo_token, name='centrifugo_token'),
+    path('search/suggestions/', views.search_suggestions,name='search_suggestions'),
 ]
 
 if settings.DEBUG:
