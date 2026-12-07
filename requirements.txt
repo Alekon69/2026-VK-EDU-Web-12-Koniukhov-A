@@ -16,3 +16,4 @@ packaging
 python-dateutil
 PyJWT
 requests
+gunicorn

@@ -3,7 +3,7 @@ from django.core.paginator import Paginator, PageNotAnInteger, EmptyPage
 from .models import Question, Answer, Tag, QuestionLike, AnswerLike
 from .forms import QuestionForm, AnswerForm, VoteForm, CorrectAnswerForm
 from django.contrib.auth.decorators import login_required
-from django.http import JsonResponse
+from django.http import JsonResponse, HttpResponse, FileResponse
 from django.views.decorators.http import require_POST, require_GET
 from django.urls import reverse
 import time
@@ -318,3 +318,23 @@ def search_suggestions(request):
     ]
 
     return JsonResponse({"results": results})
+
+
+@require_GET
+def benchmark(request):
+    content = "\n".join(
+        f"Line {i:04d}: Nginx and Gunicorn"
+        for i in range(200)
+    )
+
+    return HttpResponse(
+        content,
+        content_type="text/plain; charset=utf-8"
+    )
+
+@require_GET
+def benchmark_static(request):
+    return FileResponse(
+        open(settings.STATIC_ROOT / "benchmark.txt", "rb"),
+        content_type="text/plain"
+    )
