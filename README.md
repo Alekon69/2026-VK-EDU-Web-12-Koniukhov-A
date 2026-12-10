@@ -20,6 +20,12 @@ docker compose up -d --build
 docker compose exec web python manage.py migrate
 ```
 
+Собрать статические файлы:
+
+```bash
+docker compose exec web python manage.py collectstatic --noinput
+```
+
 Создать суперпользователя:
 
 ```bash
@@ -34,8 +40,10 @@ docker compose exec web python manage.py fill_db 100
 
 ## Адреса сервисов
 
-- Сайт: http://localhost:8000/
-- Админка: http://localhost:8000/admin/
+- Сайт: http://localhost/
+- Админка: http://localhost/admin/
+- Gunicorn: http://localhost:8000/
+- WSGI-приложение: http://localhost:8081/
 - MailDev: http://localhost:1080/
 - Centrifugo Health: http://localhost:8001/health
 
@@ -51,10 +59,109 @@ docker compose exec web python manage.py fill_db 100
 - Полнотекстовый поиск PostgreSQL с GIN-индексом и поисковыми подсказками.
 - Debounce поисковых запросов — 350 мс.
 
+## Настройка веб-серверов
+
+Gunicorn запускает Django-приложение с двумя синхронными воркерами.
+
+Nginx используется для отдачи статических и пользовательских файлов, сжатия gzip, браузерного кеширования и проксирования динамических запросов на Gunicorn.
+
+Конфигурационные файлы:
+
+- `gunicorn.conf.py`
+- `nginx/default.conf`
+- `docker-compose.yml`
+
+Проверка отдачи статического файла:
+
+http://localhost/sample.html
+
+## Проверка WSGI-приложения
+
+GET-запрос:
+
+```bash
+curl "http://localhost:8081/?name=Alex&age=21"
+```
+
+POST-запрос:
+
+```bash
+curl -X POST -d "name=Alex&age=21" http://localhost:8081/
+```
+
+Приложение работает независимо от Django и возвращает переданные GET- и POST-параметры в формате JSON.
+
+## Проверка proxy_cache
+
+```bash
+curl -s -D - -o /dev/null http://localhost/benchmark/
+```
+
+При первом обращении к незаполненному кешу возвращается заголовок `X-Cache-Status: MISS`, при повторном обращении — `X-Cache-Status: HIT`.
+
+Для отключения кеширования:
+
+```bash
+curl -s -D - -o /dev/null -H "X-Bypass-Cache: 1" http://localhost/benchmark/
+```
+
+Возвращается заголовок `X-Cache-Status: BYPASS`.
+
+Кеширование настроено только для тестового динамического документа.
+
+## Нагрузочное тестирование
+
+Испытания проведены с помощью Apache Benchmark 2.3 под Windows. Серверы запущены в Docker Desktop.
+
+Условия испытаний:
+
+- Количество запросов — 5000.
+- Количество параллельных соединений — 10.
+- Размер документа — 5999 байт.
+- Количество воркеров Gunicorn — 2.
+
+Команды для проведения испытаний:
+
+```bash
+ab -n 5000 -c 10 http://localhost/benchmark.txt
+
+ab -n 5000 -c 10 http://localhost:8000/benchmark/static/
+
+ab -n 5000 -c 10 http://localhost:8000/benchmark/
+
+ab -n 5000 -c 10 -H "X-Bypass-Cache: 1" http://localhost/benchmark/
+
+ab -n 5000 -c 10 http://localhost/benchmark/
+```
+
+Перед последним испытанием необходимо заполнить кеш и убедиться в получении заголовка `X-Cache-Status: HIT`.
+
+### Результаты испытаний
+
+| Способ обработки запроса | Запросов/с | Среднее время запроса, мс |
+|---|---:|---:|
+| Статика через Nginx | 1251,31 | 7,992 |
+| Статика через Gunicorn | 527,11 | 18,971 |
+| Динамика через Gunicorn | 560,43 | 17,843 |
+| Динамика через Nginx без кеширования | 678,44 | 14,740 |
+| Динамика через Nginx с кешированием | 1184,42 | 8,443 |
+
+Во всех испытаниях выполнено 5000 запросов без зарегистрированных ошибок HTTP-запросов.
+
+Полные результаты находятся в директории `benchmarks/windows/`.
+
+### Выводы
+
+Отдача статического документа через Nginx осуществляется в 2,37 раза быстрее по пропускной способности, чем через Gunicorn, и в 2,23 раза быстрее, чем обработка динамического документа непосредственно через Gunicorn.
+
+Использование proxy_cache увеличило количество обрабатываемых запросов в секунду в 1,75 раза и уменьшило среднее время обработки запроса с 14,740 до 8,443 мс.
+
+Использование Nginx для отдачи статических файлов и кеширования динамических ответов позволяет уменьшить нагрузку на Gunicorn и повысить производительность системы.
+
 ## Остановка проекта
 
 ```bash
 docker compose down
 ```
 
-Данные PostgreSQL сохраняются в Docker volume.
+Данные PostgreSQL и пользовательские файлы сохраняются в Docker volumes.

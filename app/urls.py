@@ -27,11 +27,7 @@ urlpatterns = [
     path('question/<int:question_id>/', views.question, name='question'),
     path('question/<int:question_id>/vote/', views.vote_question, name='vote_question'),
     path('answer/<int:answer_id>/vote/', views.vote_answer, name='vote_answer'),
-    path(
-    'answer/<int:answer_id>/correct/',
-    views.toggle_correct_answer,
-    name='toggle_correct_answer'
-    ),
+    path('answer/<int:answer_id>/correct/',views.toggle_correct_answer,name='toggle_correct_answer'),
     path('hot/', views.hot, name='hot'),
     path('tag/<slug:tag_name>/', views.tag, name='tag'),
     path('ask/', views.ask, name='ask'),
@@ -41,6 +37,8 @@ urlpatterns = [
     path('profile/', core_views.ProfileView.as_view(), name='profile'),
     path('centrifugo/token/', views.centrifugo_token, name='centrifugo_token'),
     path('search/suggestions/', views.search_suggestions,name='search_suggestions'),
+    path('benchmark/', views.benchmark, name='benchmark'),
+    path('benchmark/static/', views.benchmark_static, name='benchmark_static'),
 ]
 
 if settings.DEBUG:

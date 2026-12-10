@@ -168,7 +168,8 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/6.1/howto/static-files/
 
 STATIC_URL = '/static/'
-MEDIA_URL = "/media/"
+STATIC_ROOT = BASE_DIR / "static"
+MEDIA_URL = "/uploads/"
 MEDIA_ROOT = BASE_DIR / "media"
 
 STATICFILES_DIRS = [
@@ -192,6 +193,13 @@ MAILERS = {
 
 DEFAULT_FROM_EMAIL = os.environ["DEFAULT_FROM_EMAIL"]
 
+def show_debug_toolbar(request):
+    if request.path.startswith("/benchmark/"):
+        return False
+
+    from debug_toolbar.middleware import show_toolbar_with_docker
+
+    return show_toolbar_with_docker(request)
 
 if DEBUG:
     INSTALLED_APPS += ["debug_toolbar"]
@@ -204,7 +212,7 @@ if DEBUG:
     INTERNAL_IPS = ["127.0.0.1"]
 
     if os.getenv("DB_HOST") == "db":
-        DEBUG_TOOLBAR_CONFIG = {
-            "SHOW_TOOLBAR_CALLBACK":
+        G_TOOLBAR_CONFIG = {
+            "SHOW_TOOLBAR_DEBUCALLBACK":
                 "debug_toolbar.middleware.show_toolbar_with_docker"
         }
