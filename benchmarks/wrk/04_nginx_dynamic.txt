@@ -1,9 +1,0 @@
-Running 10s test @ http://localhost/benchmark/
-  2 threads and 10 connections
-  Thread Stats   Avg      Stdev     Max   +/- Stdev
-    Latency    20.13ms    2.86ms  40.60ms   87.41%
-    Req/Sec   234.14     65.04   292.00     91.30%
-  4968 requests in 10.04s, 30.03MB read
-  Socket errors: connect 0, read 0, write 0, timeout 60
-Requests/sec:    494.64
-Transfer/sec:      2.99MB

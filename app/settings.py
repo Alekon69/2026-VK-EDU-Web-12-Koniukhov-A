@@ -193,6 +193,13 @@ MAILERS = {
 
 DEFAULT_FROM_EMAIL = os.environ["DEFAULT_FROM_EMAIL"]
 
+def show_debug_toolbar(request):
+    if request.path.startswith("/benchmark/"):
+        return False
+
+    from debug_toolbar.middleware import show_toolbar_with_docker
+
+    return show_toolbar_with_docker(request)
 
 if DEBUG:
     INSTALLED_APPS += ["debug_toolbar"]
@@ -205,7 +212,7 @@ if DEBUG:
     INTERNAL_IPS = ["127.0.0.1"]
 
     if os.getenv("DB_HOST") == "db":
-        DEBUG_TOOLBAR_CONFIG = {
-            "SHOW_TOOLBAR_CALLBACK":
+        G_TOOLBAR_CONFIG = {
+            "SHOW_TOOLBAR_DEBUCALLBACK":
                 "debug_toolbar.middleware.show_toolbar_with_docker"
         }
